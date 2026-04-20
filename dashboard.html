@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard — LearnFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="app.css"/>
+<style>
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+/* COURSE GRID */
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.cg-2{grid-template-columns:repeat(2,1fr);}
+/* ACTIVITY */
+.activity-list{display:flex;flex-direction:column;gap:0;}
+.act-item{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--border);}
+.act-item:last-child{border-bottom:none;}
+.act-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.act-info{flex:1;}
+.act-title{font-size:14px;font-weight:500;margin-bottom:2px;}
+.act-time{font-size:12px;color:var(--muted);}
+.act-pts{font-family:var(--display);font-size:14px;font-weight:700;color:var(--orange);}
+/* STREAK */
+.streak-wrap{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;}
+.streak-day{width:28px;height:28px;border-radius:6px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:var(--muted);transition:all .3s;}
+.streak-day.done{background:rgba(255,107,26,.2);color:var(--orange);}
+.streak-day.today{background:var(--orange);color:#fff;}
+/* COURSE CATALOG */
+.catalog-header{display:flex;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap;}
+.search-input{flex:1;min-width:200px;background:var(--card);border:1px solid var(--border);color:var(--white);font-family:var(--sans);font-size:14px;padding:12px 16px 12px 42px;border-radius:10px;outline:none;transition:border-color .3s;}
+.search-input:focus{border-color:var(--orange);}
+.search-wrap{position:relative;flex:1;min-width:200px;}
+.search-wrap::before{content:'🔍';position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;}
+.filter-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{padding:8px 16px;border-radius:100px;border:1px solid var(--border);background:none;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer;transition:all .3s;letter-spacing:.04em;}
+.chip.active,.chip:hover{background:rgba(255,107,26,.1);border-color:rgba(255,107,26,.4);color:var(--orange);}
+/* COURSE DETAIL */
+.course-hero{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;margin-bottom:28px;display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:start;}
+.course-hero-info{}
+.course-hero-cat{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--orange);margin-bottom:10px;}
+.course-hero-title{font-family:var(--display);font-size:clamp(24px,3vw,36px);font-weight:800;letter-spacing:-.02em;margin-bottom:16px;line-height:1.1;}
+.course-hero-desc{font-size:15px;color:var(--muted);line-height:1.8;margin-bottom:20px;}
+.course-meta-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--muted);}
+.course-meta-row span{display:flex;align-items:center;gap:5px;}
+.course-sidebar{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:28px;position:sticky;top:88px;}
+.course-price-big{font-family:var(--display);font-size:40px;font-weight:800;margin-bottom:4px;}
+.course-price-old{font-size:16px;color:var(--muted);text-decoration:line-through;margin-right:8px;font-family:var(--sans);font-weight:400;}
+.course-includes{margin:20px 0;display:flex;flex-direction:column;gap:10px;}
+.ci-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);}
+.curriculum{}
+.curr-section{margin-bottom:0;border-bottom:1px solid var(--border);}
+.curr-section-title{font-family:var(--display);font-size:15px;font-weight:700;padding:16px 0;cursor:pointer;display:flex;align-items:center;justify-content:space-between;}
+.curr-section-title .chevron{transition:transform .3s;font-size:12px;}
+.curr-section.open .chevron{transform:rotate(180deg);}
+.curr-lessons{display:none;padding-bottom:8px;}
+.curr-section.open .curr-lessons{display:flex;flex-direction:column;}
+.lesson-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .2s;font-size:13px;}
+.lesson-item:hover{background:rgba(253,248,242,.04);}
+.lesson-item.completed{color:var(--green);}
+.lesson-item.active{background:rgba(255,107,26,.08);color:var(--orange);}
+.lesson-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.lesson-title{flex:1;}
+.lesson-dur{font-size:11px;color:var(--muted);}
+/* VIDEO PLAYER */
+.player-layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;}
+.player-main{}
+.player-screen{background:#000;border-radius:12px;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;overflow:hidden;margin-bottom:20px;}
+.player-screen::before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,#1a0808,#0a0818);}
+.player-emoji{font-size:64px;position:relative;z-index:1;}
+.player-lesson-title{font-family:var(--display);font-size:18px;font-weight:700;position:relative;z-index:1;text-align:center;padding:0 24px;}
+.player-lesson-sub{font-size:13px;color:var(--muted);position:relative;z-index:1;}
+.player-controls{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,.8),transparent);padding:20px 24px 16px;z-index:2;display:flex;align-items:center;gap:12px;}
+.pc-progress{flex:1;height:3px;background:rgba(255,255,255,.2);border-radius:100px;cursor:pointer;position:relative;}
+.pc-fill{height:100%;background:var(--orange);border-radius:100px;width:0%;transition:width .3s;}
+.pc-btn{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:4px;transition:transform .2s;}
+.pc-btn:hover{transform:scale(1.2);}
+.pc-time{font-size:12px;color:rgba(255,255,255,.6);}
+.player-sidebar{}
+.player-sidebar .sec-heading{font-size:16px;}
+.player-lesson-list{display:flex;flex-direction:column;gap:2px;max-height:500px;overflow-y:auto;}
+/* PROFILE PAGE */
+.profile-layout{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start;}
+.profile-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;text-align:center;}
+.profile-avatar-wrap{position:relative;display:inline-block;margin-bottom:16px;}
+.profile-avatar-edit{position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:50%;background:var(--orange);border:2px solid var(--card);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;}
+.profile-name{font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:4px;}
+.profile-email{font-size:13px;color:var(--muted);margin-bottom:16px;}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;padding-top:20px;border-top:1px solid var(--border);}
+.ps-item{text-align:center;}
+.ps-num{font-family:var(--display);font-size:22px;font-weight:800;color:var(--orange);}
+.ps-label{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.06em;}
+.profile-main{display:flex;flex-direction:column;gap:20px;}
+.profile-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.profile-section-title{font-family:var(--display);font-size:17px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;}
+/* PAYMENT MODAL */
+.pay-modal{max-width:520px;}
+.pay-amount{font-family:var(--display);font-size:48px;font-weight:800;text-align:center;margin:16px 0;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.pay-plan-badge{text-align:center;margin-bottom:28px;}
+.card-preview{background:linear-gradient(135deg,#1a0808,#2a1020);border:1px solid rgba(255,107,26,.2);border-radius:16px;padding:24px 28px;margin-bottom:24px;position:relative;overflow:hidden;}
+.card-preview::before{content:'';position:absolute;top:-30%;right:-10%;width:200px;height:200px;border-radius:50%;background:rgba(255,107,26,.08);}
+.card-chip{width:32px;height:24px;border-radius:4px;background:linear-gradient(135deg,var(--yellow),var(--orange));margin-bottom:16px;}
+.card-num-display{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:.18em;color:rgba(253,248,242,.85);margin-bottom:16px;}
+.card-bottom{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(253,248,242,.45);}
+.card-bottom-val{font-size:13px;font-weight:600;color:rgba(253,248,242,.85);letter-spacing:.08em;}
+.card-number-input{font-size:18px;letter-spacing:.1em;}
+.pay-security{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);margin-top:16px;}
+.pay-processing{text-align:center;padding:32px 0;display:none;}
+.pay-processing-icon{font-size:56px;margin-bottom:16px;animation:spin 1s linear infinite;}
+@keyframes spin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+.pay-success{text-align:center;padding:32px 0;display:none;}
+.pay-success-icon{font-size:72px;margin-bottom:16px;}
+/* PLANS TOGGLE */
+.plan-toggle{display:flex;background:var(--surface);border-radius:10px;padding:4px;width:fit-content;margin-bottom:28px;}
+.pt-btn{padding:8px 24px;border-radius:8px;border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;transition:all .3s;}
+.pt-btn.active{background:var(--card);color:var(--white);box-shadow:0 2px 8px rgba(0,0,0,.3);}
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.plan-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px 28px;position:relative;transition:all .3s;}
+.plan-card:hover{border-color:rgba(255,107,26,.3);transform:translateY(-3px);}
+.plan-card.current{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.03);}
+.plan-card.popular{border-color:rgba(255,107,26,.35);background:linear-gradient(160deg,#1e1510,#251510);}
+.plan-pop-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 16px;border-radius:100px;white-space:nowrap;}
+.plan-curr-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 16px;border-radius:100px;white-space:nowrap;}
+@media(max-width:900px){.stats-row{grid-template-columns:1fr 1fr;}.cg{grid-template-columns:1fr;}.course-hero{grid-template-columns:1fr;}.player-layout{grid-template-columns:1fr;}.profile-layout{grid-template-columns:1fr;}.plans-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="app-nav">
+  <a href="dashboard.html" class="logo"><div class="logo-icon">⚡</div>LearnFlow</a>
+  <div class="nav-user">
+    <span class="nav-user-name" id="navName"></span>
+    <div class="nav-avatar" id="navAvatar" onclick="goPage('profile')"></div>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Main</div>
+    <button class="sidebar-link" onclick="goPage('dashboard')" id="sl-dashboard"><span class="sl-icon">🏠</span> Dashboard</button>
+    <button class="sidebar-link" onclick="goPage('courses')" id="sl-courses"><span class="sl-icon">📚</span> Browse Courses</button>
+    <button class="sidebar-link" onclick="goPage('my-courses')" id="sl-my-courses"><span class="sl-icon">🎓</span> My Learning</button>
+    <div class="sidebar-section">Account</div>
+    <button class="sidebar-link" onclick="goPage('profile')" id="sl-profile"><span class="sl-icon">👤</span> Profile</button>
+    <button class="sidebar-link" onclick="goPage('billing')" id="sl-billing"><span class="sl-icon">💳</span> Billing & Plans</button>
+    <div class="sidebar-bottom">
+      <button class="sidebar-link" onclick="logout()"><span class="sl-icon">🚪</span> Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" id="mainContent"></main>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal pay-modal" style="position:relative;">
+    <button class="modal-close" onclick="closePayModal()">✕</button>
+    <div id="payStep1">
+      <h2 class="modal-title">Complete Payment</h2>
+      <p class="modal-sub">You're upgrading to <span id="payPlanName" style="color:var(--orange);font-weight:600"></span></p>
+      <div class="pay-amount" id="payAmount"></div>
+      <div class="pay-plan-badge"><span class="badge badge-orange" id="payPlanBadge"></span></div>
+      <!-- Card preview -->
+      <div class="card-preview" id="cardPreview">
+        <div class="card-chip"></div>
+        <div class="card-num-display" id="cardNumDisplay">•••• •••• •••• ••••</div>
+        <div class="card-bottom">
+          <div><div>Card Holder</div><div class="card-bottom-val" id="cardNameDisplay">YOUR NAME</div></div>
+          <div><div>Expires</div><div class="card-bottom-val" id="cardExpDisplay">MM/YY</div></div>
+          <div style="font-size:22px">💳</div>
+        </div>
+      </div>
+      <!-- Form -->
+      <div class="form-group">
+        <label class="form-label">Card Number</label>
+        <input class="form-input card-number-input" id="cardNum" placeholder="0000 0000 0000 0000" maxlength="19" oninput="fmtCard(this)"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cardholder Name</label>
+        <input class="form-input" id="cardName" placeholder="Chidi Okafor" oninput="document.getElementById('cardNameDisplay').textContent=this.value.toUpperCase()||'YOUR NAME'"/>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="form-group"><label class="form-label">Expiry Date</label><input class="form-input" id="cardExp" placeholder="MM/YY" maxlength="5" oninput="fmtExp(this)"/></div>
+        <div class="form-group"><label class="form-label">CVV</label><input class="form-input" id="cardCvv" placeholder="•••" maxlength="4" type="password"/></div>
+      </div>
+      <button class="btn btn-fill btn-lg" style="width:100%;justify-content:center;margin-top:8px;" onclick="submitPayment()">Pay <span id="payBtnAmt"></span> Securely 🔒</button>
+      <div class="pay-security">🔒 Secured with 256-bit SSL encryption · Powered by Paystack</div>
+    </div>
+    <div class="pay-processing" id="payStep2">
+      <div class="pay-processing-icon">⚙️</div>
+      <h3 style="font-family:var(--display);font-size:22px;font-weight:800;margin-bottom:8px;">Processing Payment...</h3>
+      <p style="color:var(--muted);font-size:14px;">Please wait. Do not close this window.</p>
+    </div>
+    <div class="pay-success" id="payStep3">
+      <div class="pay-success-icon">🎉</div>
+      <h3 style="font-family:var(--display);font-size:24px;font-weight:800;margin-bottom:8px;">Payment Successful!</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.7;">Your plan has been upgraded. Enjoy full access to all courses!</p>
+      <div class="btn btn-fill btn-md" style="cursor:pointer;" onclick="closePayModal();goPage('courses')">Browse All Courses →</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="globalToast" class="toast"></div>
+
+<script src="db.js"></script>
+<script>
+// ══ AUTH CHECK ══
+DB.init();
+let USER = requireAuth('login.html');
+if (!USER) throw new Error('Not authenticated');
+
+// ══ NAV USER ══
+function updateNav() {
+  USER = DB.getCurrentUser();
+  document.getElementById('navName').textContent = USER.name.split(' ')[0];
+  document.getElementById('navAvatar').textContent = USER.avatar || initials(USER.name);
+}
+updateNav();
+
+// ══ ROUTING ══
+let currentPage = 'dashboard';
+let currentCourseId = null;
+let currentLessonId = null;
+
+function goPage(page, param) {
+  currentPage = page;
+  if (param) {
+    if (page === 'course') currentCourseId = param;
+    if (page === 'player') { currentCourseId = param.courseId; currentLessonId = param.lessonId; }
+  }
+  // Update sidebar
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  const map = { dashboard:'sl-dashboard', courses:'sl-courses', 'my-courses':'sl-my-courses', profile:'sl-profile', billing:'sl-billing' };
+  if (map[page]) document.getElementById(map[page]).classList.add('active');
+  // Render
+  const renders = { dashboard: renderDashboard, courses: renderCourses, 'my-courses': renderMyCourses, course: renderCourse, player: renderPlayer, profile: renderProfile, billing: renderBilling };
+  if (renders[page]) renders[page]();
+  window.scrollTo(0, 0);
+}
+
+// ══════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════
+function renderDashboard() {
+  const enrollments = DB.getUserEnrollments();
+  const courses = DB.getCourses();
+  // Build streak days (last 14 days, demo has 14)
+  const streakDays = Array.from({length:14},(_,i)=>({
+    day: ['S','M','T','W','T','F','S'][(new Date(Date.now() - (13-i)*86400000)).getDay()],
+    done: i < USER.streak,
+    today: i === 13,
+  }));
+  // Recent activity
+  const activities = [
+    {icon:'💻',bg:'rgba(255,107,26,.1)',title:'Completed "HTML Fundamentals"',course:'Full-Stack Dev Bootcamp',time:'2 hours ago',pts:'+20 pts'},
+    {icon:'🎨',bg:'rgba(255,214,10,.1)',title:'Started "Figma Setup & Interface"',course:'UI/UX Design Masterclass',time:'Yesterday',pts:'+5 pts'},
+    {icon:'🏆',bg:'rgba(34,197,94,.1)',title:'Earned "JavaScript Starter" badge',course:'Achievement unlocked',time:'2 days ago',pts:'+50 pts'},
+    {icon:'📊',bg:'rgba(99,102,241,.1)',title:'Enrolled in Data Science with Python',course:'New enrollment',time:'3 days ago',pts:'+10 pts'},
+  ];
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <h1 class="page-title">Good ${getGreeting()}, ${USER.name.split(' ')[0]}! 👋</h1>
+      <p class="page-sub">${USER.plan === 'pro' ? '⚡ Pro Member' : '🆓 Free Plan'} · Continue where you left off</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div style="font-size:28px;margin-bottom:8px;">🔥</div>
+        <div class="stat-value" style="color:var(--orange)">${USER.streak}</div>
+        <div class="stat-label">Day Learning Streak</div>
+        <div class="stat-change up">↑ Keep it going!</div>
+      </div>
+      <div class="stat-card">
+        <div style="font-size:28px;margin-bottom:8px;">📚</div>
+        <div class="stat-value" style="color:var(--blue)">${enrollments.length}</div>
+        <div class="stat-label">Courses Enrolled</div>
+        <div class="stat-change up">↑ ${enrollments.length} active</div>
+      </div>
+      <div class="stat-card">
+        <div style="font-size:28px;margin-bottom:8px;">⏱️</div>
+        <div class="stat-value" style="color:var(--green)">${USER.totalHours}h</div>
+        <div class="stat-label">Total Learning Hours</div>
+        <div class="stat-change up">↑ 4.2h this week</div>
+      </div>
+      <div class="stat-card">
+        <div style="font-size:28px;margin-bottom:8px;">🏆</div>
+        <div class="stat-value" style="color:var(--yellow)">${USER.completedCourses}</div>
+        <div class="stat-label">Courses Completed</div>
+        <div class="stat-change up">↑ +1 this month</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:28px;">
+      <!-- CONTINUE LEARNING -->
+      <div>
+        <div class="sec-heading">Continue Learning</div>
+        <div class="cg" style="grid-template-columns:repeat(${Math.min(enrollments.length,2)},1fr)">
+          ${enrollments.slice(0,2).map(enr => {
+            const c = courses.find(x=>x.id===enr.courseId); if(!c) return '';
+            const prog = DB.getCourseProgress(c.id);
+            const nextLesson = c.curriculum.flatMap(s=>s.lessons).find(l=>!enr.completedLessons.includes(l.id));
+            return `<div class="course-card-sm" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${nextLesson?.id||c.curriculum[0].lessons[0].id}'})">
+              <div class="ccs-thumb" style="background:${c.color}">${c.emoji}</div>
+              <div class="ccs-info">
+                <div class="ccs-cat">${c.category}</div>
+                <div class="ccs-name">${c.title}</div>
+                <div class="ccs-progress-label">${prog}% complete</div>
+                <div class="progress-wrap"><div class="progress-fill" style="width:${prog}%"></div></div>
+                <div style="margin-top:10px;font-size:12px;color:var(--muted)">Next: ${nextLesson?.title || 'All complete!'}</div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <!-- STREAK CARD -->
+      <div class="stat-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="font-family:var(--display);font-size:16px;font-weight:800;">🔥 Streak</div>
+          <span class="badge badge-orange">${USER.streak} days</span>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;">Your 14-day activity:</p>
+        <div class="streak-wrap">
+          ${streakDays.map(d=>`<div class="streak-day ${d.done?'done':''} ${d.today?'today':''}" title="${d.day}">${d.day}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+      <div class="stat-card" style="padding:24px 28px;">
+        <div class="sec-heading">Recent Activity</div>
+        <div class="activity-list">
+          ${activities.map(a=>`
+            <div class="act-item">
+              <div class="act-icon" style="background:${a.bg}">${a.icon}</div>
+              <div class="act-info"><div class="act-title">${a.title}</div><div class="act-time">${a.course} · ${a.time}</div></div>
+              <div class="act-pts">${a.pts}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="sec-heading" style="margin-bottom:16px;">Recommended</div>
+        ${courses.filter(c=>!DB.isEnrolled(c.id)).slice(0,3).map(c=>`
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="goPage('course','${c.id}')">
+            <div style="width:44px;height:44px;border-radius:10px;background:${c.color};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">${c.emoji}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.title}</div>
+              <div style="font-size:11px;color:var(--muted);">⭐ ${c.rating} · ${c.duration}</div>
+            </div>
+          </div>`).join('')}
+        <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:16px;" onclick="goPage('courses')">Browse All Courses</button>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════
+//  COURSES CATALOG
+// ══════════════════════════════════
+let courseFilter = 'All';
+function renderCourses() {
+  const allCourses = DB.getCourses();
+  const cats = ['All', ...new Set(allCourses.map(c=>c.category))];
+  const filtered = courseFilter === 'All' ? allCourses : allCourses.filter(c=>c.category===courseFilter);
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <h1 class="page-title">Browse Courses</h1>
+      <p class="page-sub">${allCourses.length} expert-led courses across ${cats.length-1} categories</p>
+    </div>
+    <div class="catalog-header">
+      <div class="search-wrap"><input class="search-input" placeholder="Search courses..." oninput="searchCourses(this.value)"/></div>
+      <div class="filter-chips">
+        ${cats.map(c=>`<button class="chip ${courseFilter===c?'active':''}" onclick="setCatFilter('${c}')">${c}</button>`).join('')}
+      </div>
+    </div>
+    <div class="cg" id="courseList">
+      ${filtered.map(c=>renderCourseCard(c)).join('')}
+    </div>
+  `;
+}
+function renderCourseCard(c) {
+  const enrolled = DB.isEnrolled(c.id);
+  const prog = DB.getCourseProgress(c.id);
+  const badgeColors = {orange:'rgba(255,107,26,.15)',yellow:'rgba(255,214,10,.15)',pink:'rgba(255,26,107,.15)'};
+  const badgeText = {orange:'var(--orange)',yellow:'var(--yellow)',pink:'var(--pink)'};
+  return `<div class="course-card-sm" onclick="goPage('course','${c.id}')">
+    <div class="ccs-thumb" style="background:${c.color};position:relative;">
+      <span style="font-size:40px">${c.emoji}</span>
+      ${c.badge?`<span style="position:absolute;top:10px;right:10px;background:${badgeColors[c.badgeColor]||'rgba(255,107,26,.15)'};color:${badgeText[c.badgeColor]||'var(--orange)'};font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;letter-spacing:.08em;">${c.badge}</span>`:''}
+      ${enrolled?`<span style="position:absolute;top:10px;left:10px;background:rgba(34,197,94,.15);color:var(--green);font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;">Enrolled</span>`:''}
+    </div>
+    <div class="ccs-info">
+      <div class="ccs-cat">${c.category}</div>
+      <div class="ccs-name">${c.title}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">⭐ ${c.rating} · ${c.duration} · ${c.level}</div>
+      ${enrolled ? `<div class="ccs-progress-label">${prog}% complete</div><div class="progress-wrap"><div class="progress-fill" style="width:${prog}%"></div></div>` : `<div style="font-family:var(--display);font-size:16px;font-weight:700;color:var(--yellow);margin-top:6px"><span style="font-size:12px;color:var(--muted);text-decoration:line-through;font-family:var(--sans);font-weight:400;margin-right:6px">${formatPrice(c.oldPrice)}</span>${formatPrice(c.price)}</div>`}
+    </div>
+  </div>`;
+}
+function setCatFilter(cat) { courseFilter = cat; renderCourses(); }
+function searchCourses(q) {
+  const all = DB.getCourses();
+  const filtered = q ? all.filter(c=>c.title.toLowerCase().includes(q.toLowerCase())||c.category.toLowerCase().includes(q.toLowerCase())) : all;
+  document.getElementById('courseList').innerHTML = filtered.map(c=>renderCourseCard(c)).join('');
+}
+
+// ══════════════════════════════════
+//  MY COURSES
+// ══════════════════════════════════
+function renderMyCourses() {
+  const enrollments = DB.getUserEnrollments();
+  const courses = DB.getCourses();
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <h1 class="page-title">My Learning</h1>
+      <p class="page-sub">${enrollments.length} courses enrolled</p>
+    </div>
+    ${enrollments.length===0 ? `<div class="empty-state"><div class="empty-state-icon">📚</div><p>You haven't enrolled in any courses yet.</p><button class="btn btn-fill btn-md" onclick="goPage('courses')">Browse Courses</button></div>` :
+    `<div class="cg">
+      ${enrollments.map(enr=>{
+        const c=courses.find(x=>x.id===enr.courseId);if(!c)return'';
+        const prog=DB.getCourseProgress(c.id);
+        const totalLessons=c.curriculum.reduce((a,s)=>a+s.lessons.length,0);
+        const done=enr.completedLessons.length;
+        const nextLesson=c.curriculum.flatMap(s=>s.lessons).find(l=>!enr.completedLessons.includes(l.id));
+        return `<div class="course-card-sm">
+          <div class="ccs-thumb" style="background:${c.color};cursor:pointer;" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${nextLesson?.id||c.curriculum[0].lessons[0].id}'})">${c.emoji}
+            ${prog===100?'<span style="position:absolute;top:10px;right:10px;background:rgba(34,197,94,.2);color:var(--green);font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;">✓ Done</span>':''}
+          </div>
+          <div class="ccs-info">
+            <div class="ccs-cat">${c.category}</div>
+            <div class="ccs-name">${c.title}</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${done}/${totalLessons} lessons · Last accessed ${timeSince(enr.lastAccessed)}</div>
+            <div class="ccs-progress-label" style="display:flex;justify-content:space-between"><span>${prog}% complete</span><span style="color:var(--orange);font-weight:600">${prog===100?'🏆 Complete!':prog+'%'}</span></div>
+            <div class="progress-wrap"><div class="progress-fill" style="width:${prog}%"></div></div>
+            <button class="btn btn-fill btn-sm" style="margin-top:14px;width:100%;justify-content:center;" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${nextLesson?.id||c.curriculum[0].lessons[0].id}'})">
+              ${prog===0?'Start Course':'Continue Learning'} →
+            </button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+  `;
+}
+
+// ══════════════════════════════════
+//  COURSE DETAIL
+// ══════════════════════════════════
+function renderCourse() {
+  const c = DB.getCourse(currentCourseId);
+  if (!c) { goPage('courses'); return; }
+  const enrolled = DB.isEnrolled(c.id);
+  const prog = DB.getCourseProgress(c.id);
+  const totalLessons = c.curriculum.reduce((a,s)=>a+s.lessons.length,0);
+  document.getElementById('mainContent').innerHTML = `
+    <div style="margin-bottom:20px;">
+      <button class="btn btn-outline btn-sm" onclick="goPage('courses')">← Back to Courses</button>
+    </div>
+    <div class="course-hero">
+      <div class="course-hero-info">
+        <div class="course-hero-cat">${c.category}</div>
+        <h1 class="course-hero-title">${c.title}</h1>
+        <p class="course-hero-desc">${c.description}</p>
+        <div class="course-meta-row">
+          <span>⭐ <strong style="color:var(--white)">${c.rating}</strong> (${c.students.toLocaleString()} students)</span>
+          <span>⏱️ ${c.duration}</span><span>📊 ${c.level}</span>
+          <span>👨‍🏫 ${c.instructor}</span>
+        </div>
+        ${enrolled?`<div style="margin-top:20px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--muted)">Progress<span style="color:var(--orange);font-weight:600">${prog}%</span></div><div class="progress-wrap" style="height:8px;"><div class="progress-fill" style="width:${prog}%"></div></div></div>`:''}
+        <div style="margin-top:28px;">
+          <h3 style="font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:14px;">What you'll learn</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            ${c.whatYoullLearn.map(w=>`<div style="display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--muted)"><span style="color:var(--green);flex-shrink:0">✓</span>${w}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="course-sidebar">
+        <div style="width:100%;height:140px;background:${c.color};border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:56px;margin-bottom:20px;">${c.emoji}</div>
+        <div class="course-price-big"><span class="course-price-old">${formatPrice(c.oldPrice)}</span>${formatPrice(c.price)}</div>
+        <p style="font-size:13px;color:var(--red);margin-bottom:16px;">⚡ 58% off — Today only!</p>
+        ${enrolled ?
+          `<button class="btn btn-fill btn-lg" style="width:100%;justify-content:center;" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${c.curriculum[0].lessons[0].id}'})">Continue Learning →</button>` :
+          `<button class="btn btn-fill btn-lg" style="width:100%;justify-content:center;" onclick="enrollCourse('${c.id}')">Enroll Now — ${formatPrice(c.price)}</button>
+           <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:10px;">Try Free Preview</button>`}
+        <div class="course-includes">
+          <div class="ci-item">📹 ${c.duration} of on-demand video</div>
+          <div class="ci-item">📝 ${totalLessons} lessons</div>
+          <div class="ci-item">📱 Access on all devices</div>
+          <div class="ci-item">🏆 Certificate of completion</div>
+          <div class="ci-item">🔄 Full lifetime access</div>
+        </div>
+      </div>
+    </div>
+    <!-- CURRICULUM -->
+    <div class="stat-card" style="padding:28px 32px;">
+      <h2 class="sec-heading">Course Curriculum</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px">${totalLessons} lessons · ${c.duration}</p>
+      <div class="curriculum">
+        ${c.curriculum.map((s,si)=>`
+          <div class="curr-section ${si===0?'open':''}" id="cs${si}">
+            <div class="curr-section-title" onclick="toggleSection(${si})">
+              <span>${s.title} <span style="font-size:12px;color:var(--muted);font-family:var(--sans);font-weight:400">(${s.lessons.length} lessons)</span></span>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="curr-lessons">
+              ${s.lessons.map(l=>{
+                const enr=DB.getEnrollments().find(e=>e.userId===USER.id&&e.courseId===c.id);
+                const done=enr&&enr.completedLessons.includes(l.id);
+                const icons={video:'▶️',project:'🛠️',quiz:'❓'};
+                return `<div class="lesson-item ${done?'completed':''}" onclick="${enrolled?`goPage('player',{courseId:'${c.id}',lessonId:'${l.id}'})`:"enrollCourse('"+c.id+"')"}">
+                  <div class="lesson-icon" style="background:${done?'rgba(34,197,94,.1)':'rgba(253,248,242,.04)'};">${done?'✅':icons[l.type]||'▶️'}</div>
+                  <span class="lesson-title">${l.title}</span>
+                  <span class="lesson-dur">${l.duration}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function toggleSection(i){const el=document.getElementById('cs'+i);el.classList.toggle('open');}
+function enrollCourse(id) {
+  const result = DB.enroll(id);
+  if (result.ok) { showToast('Enrolled successfully! 🎉 Start learning now.','success'); renderCourse(); }
+  else if (result.error==='Already enrolled') { showToast('You\'re already enrolled in this course!','info'); goPage('player',{courseId:id,lessonId:DB.getCourse(id).curriculum[0].lessons[0].id}); }
+  else showToast(result.error,'error');
+}
+
+// ══════════════════════════════════
+//  COURSE PLAYER
+// ══════════════════════════════════
+let playerInterval = null;
+let playerProgress = 0;
+let isPlaying = false;
+
+function renderPlayer() {
+  const c = DB.getCourse(currentCourseId);
+  if (!c) { goPage('courses'); return; }
+  if (!DB.isEnrolled(c.id)) { enrollCourse(c.id); }
+  const enr = DB.getEnrollments().find(e=>e.userId===USER.id&&e.courseId===c.id);
+  const allLessons = c.curriculum.flatMap(s=>s.lessons);
+  const lesson = allLessons.find(l=>l.id===currentLessonId) || allLessons[0];
+  const lessonIdx = allLessons.indexOf(lesson);
+  const prevLesson = allLessons[lessonIdx-1];
+  const nextLesson = allLessons[lessonIdx+1];
+  const isDone = enr && enr.completedLessons.includes(lesson.id);
+  playerProgress = 0; isPlaying = false;
+  clearInterval(playerInterval);
+
+  document.getElementById('mainContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="goPage('course','${c.id}')">← ${c.title}</button>
+      <span style="font-size:13px;color:var(--muted)">/ ${lesson.title}</span>
+      <span class="badge badge-${isDone?'green':'orange'}" style="margin-left:auto;">${isDone?'✅ Completed':'In Progress'}</span>
+    </div>
+    <div class="player-layout">
+      <div class="player-main">
+        <div class="player-screen" id="playerScreen">
+          <div class="player-emoji">${c.emoji}</div>
+          <div class="player-lesson-title">${lesson.title}</div>
+          <div class="player-lesson-sub">${lesson.duration} · ${lesson.type}</div>
+          <div class="player-controls">
+            <button class="pc-btn" onclick="${prevLesson?`goPage('player',{courseId:'${c.id}',lessonId:'${prevLesson.id}'})`:'showToast(\"This is the first lesson!\",\"info\")'}" title="Previous">⏮</button>
+            <button class="pc-btn" id="playBtn" onclick="togglePlay()" title="Play/Pause">▶️</button>
+            <button class="pc-btn" onclick="${nextLesson?`goPage('player',{courseId:'${c.id}',lessonId:'${nextLesson.id}'})`:'showToast(\"You\\'re at the last lesson!\",\"info\")'}" title="Next">⏭</button>
+            <div class="pc-progress" onclick="seekTo(event)" title="Seek">
+              <div class="pc-fill" id="pcFill"></div>
+            </div>
+            <span class="pc-time" id="pcTime">0:00</span>
+          </div>
+        </div>
+        <!-- Lesson info -->
+        <div class="stat-card" style="margin-bottom:16px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+            <div>
+              <div style="font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:6px;">${lesson.title}</div>
+              <div style="font-size:14px;color:var(--muted)">${c.title} · Module ${c.curriculum.findIndex(s=>s.lessons.includes(lesson))+1}</div>
+            </div>
+            <button class="btn ${isDone?'btn-success':'btn-fill'} btn-sm" onclick="markComplete('${lesson.id}')">
+              ${isDone?'✅ Completed':'Mark as Complete'}
+            </button>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;gap:32px;font-size:13px;color:var(--muted);flex-wrap:wrap">
+            <span>⏱️ ${lesson.duration}</span>
+            <span>📂 ${lesson.type}</span>
+            <span>📍 Lesson ${lessonIdx+1} of ${allLessons.length}</span>
+          </div>
+          ${nextLesson?`<div style="margin-top:16px;padding:14px;background:rgba(255,107,26,.06);border:1px solid rgba(255,107,26,.15);border-radius:10px;display:flex;align-items:center;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:10px;">
+            <span style="color:var(--muted)">Up Next: <span style="color:var(--white);font-weight:500">${nextLesson.title}</span></span>
+            <button class="btn btn-fill btn-sm" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${nextLesson.id}'})">Next Lesson →</button>
+          </div>`:'<div style="margin-top:16px;padding:14px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:10px;font-size:13px;color:var(--green);font-weight:500;">🎉 This is the last lesson in the course! Congratulations on completing it.</div>'}
+        </div>
+      </div>
+      <!-- LESSON LIST -->
+      <div class="player-sidebar">
+        <div class="sec-heading" style="margin-bottom:16px;">Course Content</div>
+        <div class="player-lesson-list">
+          ${c.curriculum.map(s=>`
+            <div style="padding:10px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;">${s.title}</div>
+            ${s.lessons.map(l=>{
+              const done=enr&&enr.completedLessons.includes(l.id);
+              const active=l.id===lesson.id;
+              return `<div class="lesson-item ${done?'completed':''} ${active?'active':''}" onclick="goPage('player',{courseId:'${c.id}',lessonId:'${l.id}'})">
+                <div class="lesson-icon" style="background:${active?'rgba(255,107,26,.1)':done?'rgba(34,197,94,.1)':'rgba(253,248,242,.04)'};">${active?'▶':done?'✅':'○'}</div>
+                <div style="flex:1;min-width:0;">
+                  <div class="lesson-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.title}</div>
+                  <div class="lesson-dur">${l.duration}</div>
+                </div>
+              </div>`;
+            }).join('')}`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  // Auto-mark complete if already done
+  if (isDone) document.getElementById('pcFill').style.width = '100%';
+}
+function togglePlay() {
+  isPlaying = !isPlaying;
+  document.getElementById('playBtn').textContent = isPlaying ? '⏸️' : '▶️';
+  if (isPlaying) {
+    const duration = 60; // simulate 60s lesson
+    playerInterval = setInterval(() => {
+      playerProgress = Math.min(playerProgress + (100/duration), 100);
+      document.getElementById('pcFill').style.width = playerProgress + '%';
+      const secs = Math.floor(playerProgress * duration / 100);
+      document.getElementById('pcTime').textContent = Math.floor(secs/60)+':'+(secs%60).toString().padStart(2,'0');
+      if (playerProgress >= 100) { clearInterval(playerInterval); isPlaying = false; document.getElementById('playBtn').textContent = '▶️'; markComplete(currentLessonId); }
+    }, 1000);
+  } else clearInterval(playerInterval);
+}
+function seekTo(e) {
+  const bar = e.currentTarget;
+  playerProgress = (e.offsetX / bar.offsetWidth) * 100;
+  document.getElementById('pcFill').style.width = playerProgress + '%';
+}
+function markComplete(lessonId) {
+  DB.completeLesson(currentCourseId, lessonId);
+  const prog = DB.getCourseProgress(currentCourseId);
+  showToast(`Lesson complete! 🎉 ${prog}% of course done.`, 'success');
+  renderPlayer();
+}
+
+// ══════════════════════════════════
+//  PROFILE
+// ══════════════════════════════════
+function renderProfile() {
+  USER = DB.getCurrentUser();
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header"><h1 class="page-title">My Profile</h1><p class="page-sub">Manage your account details</p></div>
+    <div class="profile-layout">
+      <div>
+        <div class="profile-card">
+          <div class="profile-avatar-wrap">
+            <div class="avatar avatar-xl">${USER.avatar}</div>
+            <div class="profile-avatar-edit">✏️</div>
+          </div>
+          <div class="profile-name">${USER.name}</div>
+          <div class="profile-email">${USER.email}</div>
+          <span class="badge ${USER.plan==='pro'?'badge-orange':'badge-green'}">${USER.plan==='pro'?'⚡ Pro Member':'🆓 Free Plan'}</span>
+          <div class="profile-stats">
+            <div class="ps-item"><div class="ps-num">${USER.streak}</div><div class="ps-label">Day Streak</div></div>
+            <div class="ps-item"><div class="ps-num">${USER.completedCourses}</div><div class="ps-label">Completed</div></div>
+            <div class="ps-item"><div class="ps-num">${DB.getUserEnrollments().length}</div><div class="ps-label">Enrolled</div></div>
+            <div class="ps-item"><div class="ps-num">${USER.totalHours}h</div><div class="ps-label">Hours</div></div>
+          </div>
+          <div class="divider"></div>
+          <p style="font-size:12px;color:var(--muted)">Member since ${formatDate(USER.joined)}</p>
+        </div>
+      </div>
+      <div class="profile-main">
+        <!-- Edit info -->
+        <div class="profile-section">
+          <div class="profile-section-title">Personal Information <button class="btn btn-outline btn-sm" id="editInfoBtn" onclick="toggleEditInfo()">Edit</button></div>
+          <form id="infoForm" onsubmit="saveInfo(event)">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="infoName" value="${USER.name}" disabled/></div>
+              <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="infoEmail" value="${USER.email}" disabled/></div>
+            </div>
+            <button type="submit" class="btn btn-fill btn-md" id="saveInfoBtn" style="display:none">Save Changes</button>
+          </form>
+        </div>
+        <!-- Change password -->
+        <div class="profile-section">
+          <div class="profile-section-title">Change Password</div>
+          <form onsubmit="changePass(event)">
+            <div class="form-group"><label class="form-label">Current Password</label><div class="input-wrap"><input type="password" class="form-input" id="curPass" placeholder="Current password"/><button type="button" class="input-toggle" onclick="this.previousElementSibling.type=this.previousElementSibling.type==='password'?'text':'password'">👁</button></div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="form-group"><label class="form-label">New Password</label><input type="password" class="form-input" id="newPass" placeholder="Min 8 characters"/></div>
+              <div class="form-group"><label class="form-label">Confirm New Password</label><input type="password" class="form-input" id="newPass2" placeholder="Repeat"/></div>
+            </div>
+            <button type="submit" class="btn btn-fill btn-md">Update Password</button>
+          </form>
+        </div>
+        <!-- Danger zone -->
+        <div class="profile-section">
+          <div class="profile-section-title" style="color:var(--red)">Danger Zone</div>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.7">Signing out will end your current session. Your progress is always saved.</p>
+          <button class="btn btn-danger btn-md" onclick="logout()">Sign Out of LearnFlow</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function toggleEditInfo() {
+  const n=document.getElementById('infoName');const e=document.getElementById('infoEmail');const btn=document.getElementById('editInfoBtn');const save=document.getElementById('saveInfoBtn');
+  const editing=n.disabled;
+  n.disabled=!editing;e.disabled=!editing;btn.textContent=editing?'Cancel':'Edit';
+  save.style.display=editing?'inline-flex':'none';
+}
+function saveInfo(e) {
+  e.preventDefault();
+  const name=document.getElementById('infoName').value.trim();
+  const email=document.getElementById('infoEmail').value.trim();
+  if(!name||!email){showToast('Please fill all fields','error');return;}
+  DB.updateUser({name,email,avatar:initials(name)});
+  USER=DB.getCurrentUser();
+  updateNav();
+  showToast('Profile updated! ✅','success');
+  renderProfile();
+}
+function changePass(e) {
+  e.preventDefault();
+  const cur=document.getElementById('curPass').value;
+  const np=document.getElementById('newPass').value;
+  const np2=document.getElementById('newPass2').value;
+  if(atob(USER.password)!==cur){showToast('Current password is incorrect','error');return;}
+  if(np.length<8){showToast('New password must be at least 8 characters','error');return;}
+  if(np!==np2){showToast('New passwords do not match','error');return;}
+  DB.updateUser({password:btoa(np)});
+  showToast('Password updated successfully! 🔒','success');
+  e.target.reset();
+}
+
+// ══════════════════════════════════
+//  BILLING
+// ══════════════════════════════════
+let billingCycle = 'monthly';
+function renderBilling() {
+  USER = DB.getCurrentUser();
+  const prices = {
+    starter:{monthly:0,yearly:0},
+    pro:{monthly:4500,yearly:3375},
+    enterprise:{monthly:12000,yearly:9000}
+  };
+  const p = prices;
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header"><h1 class="page-title">Billing & Plans</h1><p class="page-sub">Current plan: <span style="color:var(--orange);font-weight:600">${USER.plan==='pro'?'Pro ⚡':USER.plan==='enterprise'?'Enterprise 🚀':'Free Starter'}</span></p></div>
+    <div class="plan-toggle">
+      <button class="pt-btn ${billingCycle==='monthly'?'active':''}" onclick="setBillingCycle('monthly')">Monthly</button>
+      <button class="pt-btn ${billingCycle==='yearly'?'active':''}" onclick="setBillingCycle('yearly')">Yearly <span style="color:var(--green);font-size:11px;margin-left:4px;">Save 25%</span></button>
+    </div>
+    <div class="plans-grid">
+      <!-- STARTER -->
+      <div class="plan-card ${USER.plan==='free'?'current':''}">
+        ${USER.plan==='free'?'<div class="plan-curr-badge">Current Plan</div>':''}
+        <div class="plan-name">Starter</div>
+        <div style="font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px;line-height:1;">Free</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:24px;">Forever free</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
+          ${['20 free courses','Community access','Progress tracking'].map(f=>`<li style="display:flex;align-items:center;gap:8px;font-size:14px;color:rgba(253,248,242,.7)"><span style="color:var(--green);font-weight:700">✓</span>${f}</li>`).join('')}
+        </ul>
+        <button class="btn ${USER.plan==='free'?'btn-success':'btn-outline'} btn-md" style="width:100%;justify-content:center;" disabled>${USER.plan==='free'?'Current Plan':'Downgrade'}</button>
+      </div>
+      <!-- PRO -->
+      <div class="plan-card popular ${USER.plan==='pro'?'current':''}">
+        ${USER.plan==='pro'?'<div class="plan-curr-badge">Current Plan</div>':'<div class="plan-pop-badge">Most Popular</div>'}
+        <div class="plan-name">Pro</div>
+        <div style="font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px;line-height:1;">₦${billingCycle==='monthly'?'4,500':'3,375'}</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:24px;">per month${billingCycle==='yearly'?' · billed ₦40,500/yr':''}</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
+          ${['All 320+ courses','Certificates','Downloads','AI recommendations','Priority support'].map(f=>`<li style="display:flex;align-items:center;gap:8px;font-size:14px;color:rgba(253,248,242,.7)"><span style="color:var(--green);font-weight:700">✓</span>${f}</li>`).join('')}
+        </ul>
+        <button class="btn ${USER.plan==='pro'?'btn-success':'btn-fill'} btn-md" style="width:100%;justify-content:center;" ${USER.plan==='pro'?'disabled':''} onclick="openPayModal('pro','${billingCycle==='monthly'?4500:3375}')">
+          ${USER.plan==='pro'?'Current Plan':'Upgrade to Pro ⚡'}
+        </button>
+      </div>
+      <!-- ENTERPRISE -->
+      <div class="plan-card ${USER.plan==='enterprise'?'current':''}">
+        ${USER.plan==='enterprise'?'<div class="plan-curr-badge">Current Plan</div>':''}
+        <div class="plan-name">Enterprise</div>
+        <div style="font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px;line-height:1;">₦${billingCycle==='monthly'?'12,000':'9,000'}</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:24px;">per month · 10 seats${billingCycle==='yearly'?' · billed yearly':''}</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
+          ${['Everything in Pro','1-on-1 mentoring','Team dashboard','Custom paths','Account manager'].map(f=>`<li style="display:flex;align-items:center;gap:8px;font-size:14px;color:rgba(253,248,242,.7)"><span style="color:var(--green);font-weight:700">✓</span>${f}</li>`).join('')}
+        </ul>
+        <button class="btn ${USER.plan==='enterprise'?'btn-success':'btn-outline'} btn-md" style="width:100%;justify-content:center;" ${USER.plan==='enterprise'?'disabled':''} onclick="openPayModal('enterprise','${billingCycle==='monthly'?12000:9000}')">
+          ${USER.plan==='enterprise'?'Current Plan':'Upgrade to Enterprise 🚀'}
+        </button>
+      </div>
+    </div>
+
+    <!-- Payment history -->
+    <div class="stat-card" style="margin-top:24px;padding:28px 32px;">
+      <div class="sec-heading">Payment History</div>
+      ${USER.plan==='free'?`<div class="empty-state" style="padding:40px 20px;"><div class="empty-state-icon">💳</div><p>No payments yet. Upgrade to Pro to get started.</p></div>`:
+      `<table class="data-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>${formatDate(new Date().toISOString())}</td><td>LearnFlow Pro · Monthly</td><td style="font-weight:600">₦4,500</td><td><span class="badge badge-green">✓ Paid</span></td></tr>
+          <tr><td>${formatDate(new Date(Date.now()-30*86400000).toISOString())}</td><td>LearnFlow Pro · Monthly</td><td style="font-weight:600">₦4,500</td><td><span class="badge badge-green">✓ Paid</span></td></tr>
+        </tbody>
+      </table>`}
+    </div>
+  `;
+}
+function setBillingCycle(c){billingCycle=c;renderBilling();}
+
+// ══════════════════════════════════
+//  PAYMENT MODAL
+// ══════════════════════════════════
+let payPlan='', payAmt=0;
+function openPayModal(plan,amount){
+  payPlan=plan;payAmt=parseInt(amount);
+  document.getElementById('payPlanName').textContent=plan.charAt(0).toUpperCase()+plan.slice(1)+' Plan';
+  document.getElementById('payAmount').textContent=formatPrice(payAmt);
+  document.getElementById('payPlanBadge').textContent=plan==='pro'?'⚡ Pro Member':'🚀 Enterprise';
+  document.getElementById('payBtnAmt').textContent=formatPrice(payAmt);
+  ['payStep1','payStep2','payStep3'].forEach((id,i)=>document.getElementById(id).style.display=i===0?'block':'none');
+  document.getElementById('payModal').classList.add('show');
+}
+function closePayModal(){document.getElementById('payModal').classList.remove('show');}
+async function submitPayment(){
+  const num=document.getElementById('cardNum').value.replace(/\s/g,'');
+  const name=document.getElementById('cardName').value.trim();
+  const exp=document.getElementById('cardExp').value.trim();
+  const cvv=document.getElementById('cardCvv').value.trim();
+  if(num.length<16){showToast('Enter a valid 16-digit card number','error');return;}
+  if(!name){showToast('Enter cardholder name','error');return;}
+  if(!exp||exp.length<5){showToast('Enter a valid expiry date','error');return;}
+  if(!cvv||cvv.length<3){showToast('Enter a valid CVV','error');return;}
+  // Show processing
+  document.getElementById('payStep1').style.display='none';
+  document.getElementById('payStep2').style.display='block';
+  const result=await DB.processPayment(payAmt,{number:num,name,exp,cvv},payPlan);
+  document.getElementById('payStep2').style.display='none';
+  if(result.ok){
+    document.getElementById('payStep3').style.display='block';
+    USER=DB.getCurrentUser();updateNav();
+    showToast('Payment successful! Welcome to '+payPlan+' 🎉','success');
+  } else {
+    document.getElementById('payStep1').style.display='block';
+    showToast(result.error,'error');
+  }
+}
+function fmtCard(el){
+  let v=el.value.replace(/\D/g,'').slice(0,16);
+  el.value=v.replace(/(.{4})/g,'$1 ').trim();
+  document.getElementById('cardNumDisplay').textContent=v.padEnd(16,'•').replace(/(.{4})/g,'$1 ').trim();
+}
+function fmtExp(el){
+  let v=el.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>=2)v=v.slice(0,2)+'/'+v.slice(2);
+  el.value=v;
+  document.getElementById('cardExpDisplay').textContent=v||'MM/YY';
+}
+
+// ══ UTILS ══
+function getGreeting(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening';}
+function logout(){DB.logout();window.location.href='index.html';}
+document.getElementById('payModal').addEventListener('click',function(e){if(e.target===this)closePayModal();});
+
+// ══ INIT ══
+const urlPage = new URLSearchParams(location.search).get('page');
+goPage(urlPage || 'dashboard');
+</script>
+</body>
+</html>
